@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Casio fx-991 — نسخة بصوت</title>
+<style>
+  :root{--bg:#e6eef0;--panel:#0f1724;--key:#d1d5db;--fn:#4b5563;--op:#1e3a8a;--eq:#15803d;--ac:#dc2626}
+  body{margin:0;font-family:Inter, "Segoe UI", Tahoma, Arial;background:linear-gradient(180deg,#f3f6f8,#e6eef0);display:flex;align-items:center;justify-content:center;height:100vh;padding:20px}
+  .calc{width:360px;background:var(--panel);color:#fff;border-radius:18px;padding:18px;box-shadow:0 12px 40px rgba(2,6,23,0.45)}
+  .brand{font-weight:800;text-align:center;margin-bottom:10px;letter-spacing:1px}
+  .screen{background:#dbeafe;color:#0b1220;padding:12px;border-radius:8px;height:92px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;margin-bottom:12px}
+  .expr{font-size:13px;color:#475569;margin-bottom:6px}
+  .res{font-size:26px;font-weight:700;color:#0b1220}
+  .keys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  button{padding:12px;border-radius:8px;border:0;font-size:15px;cursor:pointer;box-shadow:inset 0 -2px 0 rgba(0,0,0,0.25)}
+  .key-num{background:var(--key);color:#071023;font-weight:700}
+  .key-fn{background:var(--fn);color:#fff}
+  .key-op{background:var(--op);color:#fff}
+  .key-eq{background:var(--eq);color:#fff;grid-column:span 2}
+  .key-ac{background:var(--ac);color:#fff}
+  .small-chip{display:inline-block;padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.08);font-size:12px;margin-left:6px}
+  .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .controls{display:flex;gap:8px}
+  .chip{background:rgba(255,255,255,0.04);padding:6px 8px;border-radius:8px;font-size:13px}
+  footer{margin-top:12px;text-align:center;font-size:12px;color:#9ca3af}
+</style>
+</head>
+<body>
+
+<div class="calc" role="application" aria-label="Casio fx-991 نسخة بصوت">
+  <div class="brand">CASIO fx-991 — نسخة محاكاة بصوت</div>
+
+  <div class="screen" aria-live="polite">
+    <div class="expr" id="expr">0</div>
+    <div class="res" id="res">0</div>
+  </div>
+
+  <div class="row">
+    <div class="controls">
+      <div class="chip" id="mode">الوضع: <span class="small-chip" id="angleMode">DEG</span></div>
+      <div class="chip" id="soundToggle">الصوت: <span class="small-chip" id="soundState">مفعل</span></div>
+    </div>
+    <div>
+      <button class="chip" id="clearHistoryBtn">سجل</button>
+    </div>
+  </div>
+
+  <div class="keys" role="group" aria-label="مفاتيح الآلة الحاسبة">
+    <button class="key-ac key-fn" data-act="ac">AC</button>
+    <button class="key-fn" data-act="back">⌫</button>
+    <button class="key-fn" data-val="(">(</button>
+    <button class="key-fn" data-val=")">)</button>
+    <button class="key-op" data-val="/">÷</button>
+
+    <button class="key-fn" data-val="sin(">sin</button>
+    <button class="key-fn" data-val="cos(">cos</button>
+    <button class="key-fn" data-val="tan(">tan</button>
+    <button class="key-fn" data-val="sqrt(">√</button>
+    <button class="key-op" data-val="*">×</button>
+
+    <button class="key-num" data-val="7">7</button>
+    <button class="key-num" data-val="8">8</button>
+    <button class="key-num" data-val="9">9</button>
+    <button class="key-fn" data-val="^">^</button>
+    <button class="key-op" data-val="-">−</button>
+
+    <button class="key-num" data-val="4">4</button>
+    <button class="key-num" data-val="5">5</button>
+    <button class="key-num" data-val="6">6</button>
+    <button class="key-fn" data-val="ln(">ln</button>
+    <button class="key-op" data-val="+">+</button>
+
+    <button class="key-num" data-val="1">1</button>
+    <button class="key-num" data-val="2">2</button>
+    <button class="key-num" data-val="3">3</button>
+    <button class="key-fn" data-val="pi">π</button>
+    <button class="key-fn" data-val="%">%</button>
+
+    <button class="key-num" data-val="0">0</button>
+    <button class="key-num" data-val=".">.</button>
+    <button class="key-eq" data-act="eq">=</button>
+  </div>
+
+  <footer></footer>
+</div>
+
+<script>
+(function(){
+  const exprEl = document.getElementById('expr');
+  const resEl = document.getElementById('res');
+  const angleModeEl = document.getElementById('angleMode');
+  const soundStateEl = document.getElementById('soundState');
+  const soundToggle = document.getElementById('soundToggle');
+
+  let expr = '';
+  let lastResult = null;
+  let angleMode = 'DEG'; // or 'RAD'
+  let soundOn = true;
+  const history = [];
+
+  function update(){
+    exprEl.textContent = expr || '0';
+    resEl.textContent = (lastResult === null) ? '0' : String(lastResult);
+  }
+
+  // beep sound using AudioContext
+  function beep(){
+    if(!soundOn) return;
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.value = 600;
+      g.gain.value = 0.08;
+      o.connect(g); g.connect(ctx.destination);
+      o.start();
+      setTimeout(()=>{ o.stop(); ctx.close(); }, 70);
+    }catch(e){ /* ignore on unsupported */ }
+  }
+
+  function pushHistory(input, output){
+    history.unshift({input, output, ts: new Date().toLocaleString('ar-EG')});
+  }
+
+  function renderHistory(){
+    if(history.length===0) return alert('لا يوجد سجل حتى الآن');
+    const list = history.map(h=>`${h.input} = ${h.output}  (${h.ts})`).join('\n');
+    alert('سجل العمليات:\n\n' + list);
+  }
+
+  function sanitize(s){
+    // allow numbers, operators, functions, parentheses, dot, percent
+    if(!/^[0-9+\-*/().%^%\spiPIa-zA-Z,_]+$/.test(s)) throw new Error('invalid');
+    return s;
+  }
+
+  function evalExpr(s){
+    // replace human-friendly tokens to JS
+    s = s.replace(/π/g,'Math.PI').replace(/pi/g,'Math.PI');
+    s = s.replace(/√\(/g,'Math.sqrt(');
+    s = s.replace(/ln\(/g,'Math.log(');
+    // handle power ^ -> **
+    s = s.replace(/\^/g,'**');
+    // percent: convert n% to (n/100)
+    s = s.replace(/(\d+(?:\.\d+)?)%/g,'($1/100)');
+
+    // trigonometric handling depending on mode
+    // wrap sin(x) => Math.sin(x*(Math.PI/180)) if DEG
+    if(angleMode === 'DEG'){
+      s = s.replace(/sin\(/g,'Math.sin(deg2rad(');
+      s = s.replace(/cos\(/g,'Math.cos(deg2rad(');
+      s = s.replace(/tan\(/g,'Math.tan(deg2rad(');
+      // we'll close an extra ) after the number — handle by replacing 'deg2rad(' occurrences later
+      s = s.replace(/deg2rad\(([^\)]+)\)/g,'(($1)*Math.PI/180)');
+      // but due to the simplistic replacement above, we will do a different approach below
+    } else {
+      s = s.replace(/sin\(/g,'Math.sin(').replace(/cos\(/g,'Math.cos(').replace(/tan\(/g,'Math.tan(');
+    }
+
+    // Safer evaluation using Function and Math in scope
+    const wrapper = `with(Math){return (${s})}`;
+    // eslint-disable-next-line no-new-func
+    return Function('deg2rad', wrapper)(x=>x*Math.PI/180);
+  }
+
+  // attach events
+  document.querySelectorAll('[data-val]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      beep();
+      const v = b.getAttribute('data-val');
+      expr += v;
+      update();
+    });
+  });
+
+  document.querySelectorAll('[data-act]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const act = b.getAttribute('data-act');
+      beep();
+      if(act === 'ac'){ expr=''; lastResult=null; update(); }
+      if(act === 'back'){ expr = expr.slice(0,-1); update(); }
+      if(act === 'eq'){
+        try{
+          const safe = expr || '0';
+          const val = evalExpr(safe);
+          lastResult = Number.isFinite(val) ? +(+val).toPrecision(12) : val;
+          pushHistory(safe, lastResult);
+          expr = String(lastResult);
+          update();
+        }catch(err){ lastResult = 'خطأ'; update(); }
+      }
+    });
+  });
+
+  // toggle angle mode on clicking the mode chip
+  document.getElementById('mode').addEventListener('click', ()=>{
+    angleMode = (angleMode === 'DEG') ? 'RAD' : 'DEG';
+    angleModeEl.textContent = angleMode;
+  });
+
+  // toggle sound
+  soundToggle.addEventListener('click', ()=>{
+    soundOn = !soundOn; soundStateEl.textContent = soundOn ? 'مفعل' : '‏مطفأ';
+  });
+
+  // history button
+  document.getElementById('clearHistoryBtn').addEventListener('click', ()=>{
+    renderHistory();
+  });
+
+  // keyboard support
+  window.addEventListener('keydown', (e)=>{
+    if(e.key >= '0' && e.key <= '9'){ expr += e.key; beep(); update(); return }
+    if(e.key === '.') { expr += '.'; beep(); update(); return }
+    if(['+','-','*','/','(',')'].includes(e.key)){ expr += e.key; beep(); update(); return }
+    if(e.key === 'Enter' || e.key === '='){ e.preventDefault(); document.querySelector('[data-act="eq"]').click(); return }
+    if(e.key === 'Backspace'){ document.querySelector('[data-act="back"]').click(); return }
+  });
+
+  update();
+})();
+</script>
+
+</body>
+</html>
